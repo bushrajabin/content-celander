@@ -1,0 +1,6 @@
+{
+  "name": "SocialFlow Content Calendar",
+  "description": "30-day social media content calendar with upload approval workflow, Node.js auto-post scheduler, and Meta Graph API OAuth integration for Instagram and Facebook.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

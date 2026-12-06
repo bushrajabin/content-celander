@@ -284,10 +284,10 @@ export default function App() {
     }
   };
 
-  const handleConnectMeta = async (targetAccountId?: string) => {
+  const handleConnectMeta = async (targetAccountId?: string, includeBusiness = false) => {
     setConnectingMeta(true);
     try {
-      const { url } = await getMetaAuthUrl(targetAccountId);
+      const { url } = await getMetaAuthUrl(targetAccountId, includeBusiness);
       const authWindow = window.open(url, 'oauth_popup', 'width=620,height=720');
       if (!authWindow) {
         setConnectingMeta(false);
@@ -732,7 +732,9 @@ export default function App() {
               onAssignPage={handleAssignPage}
               onDisconnectAccount={handleDisconnectAccount}
               onDeleteAccount={handleDeleteAccount}
-              onConnectMeta={(targetAccId) => void handleConnectMeta(targetAccId)}
+              onConnectMeta={(targetAccId, includeBusiness) =>
+                void handleConnectMeta(targetAccId, includeBusiness)
+              }
               onDisconnectMeta={() => void handleDisconnectMeta()}
               onToggleSetting={(patch) => void handleToggleSetting(patch)}
             />

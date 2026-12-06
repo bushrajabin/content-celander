@@ -32,7 +32,7 @@ interface AccountsViewProps {
   onAssignPage: (accountId: string, pageId: string) => Promise<void>;
   onDisconnectAccount: (accountId: string) => Promise<void>;
   onDeleteAccount: (accountId: string) => Promise<void>;
-  onConnectMeta: (targetAccountId?: string) => void;
+  onConnectMeta: (targetAccountId?: string, includeBusiness?: boolean) => void;
   onDisconnectMeta: () => void;
   onToggleSetting: (patch: Partial<SchedulerSettings>) => void;
 }
@@ -302,6 +302,17 @@ export function AccountsView({
                 Granted permissions: {meta.grantedPermissions.join(', ')}
               </p>
             )}
+            <div className="pt-1">
+              <button
+                type="button"
+                disabled={connecting || !meta.metaAppConfigured}
+                onClick={() => onConnectMeta(undefined, true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 transition-colors"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Retry with Business Portfolio Access</span>
+              </button>
+            </div>
           </div>
         )}
 

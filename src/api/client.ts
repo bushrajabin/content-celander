@@ -238,9 +238,13 @@ export function resetCampaign(accountId?: string): Promise<{ ok: boolean }> {
 }
 
 export function getMetaAuthUrl(
-  accountId?: string
+  accountId?: string,
+  includeBusiness = false
 ): Promise<{ url: string; callbackUrl: string }> {
-  const qs = accountId ? `?accountId=${encodeURIComponent(accountId)}` : '';
+  const params = new URLSearchParams();
+  if (accountId) params.set('accountId', accountId);
+  if (includeBusiness) params.set('includeBusiness', 'true');
+  const qs = params.toString() ? `?${params.toString()}` : '';
   return requestJson(`/api/meta/auth-url${qs}`);
 }
 

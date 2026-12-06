@@ -83,20 +83,24 @@ export function verifyOAuthState(state: string): { valid: boolean; targetAccount
   }
 }
 
-export function buildMetaAuthorizationUrl(state: string): string {
+export function buildMetaAuthorizationUrl(state: string, includeBusiness = false): string {
+  const scopes = [
+    'pages_show_list',
+    'pages_read_engagement',
+    'pages_manage_posts',
+    'instagram_basic',
+    'instagram_content_publish',
+  ];
+  if (includeBusiness) {
+    scopes.push('business_management');
+  }
   const params = new URLSearchParams({
     client_id: getMetaAppId(),
     redirect_uri: getMetaCallbackUrl(),
     state,
     response_type: 'code',
     auth_type: 'rerequest',
-    scope: [
-      'pages_show_list',
-      'pages_read_engagement',
-      'pages_manage_posts',
-      'instagram_basic',
-      'instagram_content_publish',
-    ].join(','),
+    scope: scopes.join(','),
   });
   return `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth?${params.toString()}`;
 }
@@ -225,14 +229,58 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
     igProfilePic: page.instagram_business_account?.profile_picture_url,
   }));
 
+  // Fallback for Pages owned by a Meta Business Portfolio when /me/accounts returns empty
+  if (pages.length === 0 || grantedPermissions.includes('business_management')) {
+    try {
+      const bizFields = `id,name,owned_pages.limit(100){${fields}},client_pages.limit(100){${fields}}`;
+      const bizRes = await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/me/businesses?fields=${encodeURIComponent(
+          bizFields
+        )}&access_token=${encodeURIComponent(userAccessToken)}`
+      );
+      if (bizRes.ok) {
+        const bizData = (await bizRes.json()) as {
+          data?: Array<{
+            owned_pages?: { data?: GraphAccountsResponse['data'] };
+            client_pages?: { data?: GraphAccountsResponse['data'] };
+          }>;
+        };
+        const seenIds = new Set(pages.map((p) => p.pageId));
+        for (const biz of bizData.data || []) {
+          const allBizPages = [
+            ...(biz.owned_pages?.data || []),
+            ...(biz.client_pages?.data || []),
+          ];
+          for (const page of allBizPages) {
+            if (!page.id || !page.access_token || seenIds.has(page.id)) continue;
+            seenIds.add(page.id);
+            pages.push({
+              pageId: page.id,
+              pageName: page.name,
+              pageAccessToken: page.access_token,
+              pagePictureUrl: page.picture?.data?.url,
+              igAccountId: page.instagram_business_account?.id,
+              igUsername: page.instagram_business_account?.username,
+              igProfilePic: page.instagram_business_account?.profile_picture_url,
+            });
+          }
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
   let diagnosticNote: string | undefined;
   if (pages.length === 0) {
     const required = ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
     const missing = required.filter((perm) => !grantedPermissions.includes(perm));
     if (missing.length > 0) {
       diagnosticNote = `Missing granted permissions: ${missing.join(', ')}. Make sure "${meData.name}" is added as Admin/Tester in the Meta App (App Roles), those permissions are enabled in the Meta App, and all checkboxes are ticked in the Facebook popup.`;
+    } else if (!grantedPermissions.includes('business_management')) {
+      diagnosticNote = `All Page permissions were granted for "${meData.name}", but 0 Pages were returned. If your Page is owned by a Meta Business Portfolio, check it under Facebook Settings -> Business Integrations or click "Retry with Business Portfolio Access" below.`;
     } else {
-      diagnosticNote = `All permissions were granted for "${meData.name}", but this Facebook account manages 0 Facebook Pages (or no Page was ticked under "Edit access" in the popup). Create/link a Facebook Page with Full Control and connect your Instagram Business account to it.`;
+      diagnosticNote = `All permissions (including business_management) were granted for "${meData.name}", but 0 Pages were ticked in the Facebook popup. Open Facebook -> Settings -> Business Integrations -> View and edit, tick your Page & Instagram, and reconnect.`;
     }
   }
 

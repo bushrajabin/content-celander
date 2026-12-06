@@ -767,7 +767,8 @@ async function startServer() {
 
     try {
       const { accessToken, expiresAt } = await exchangeMetaCodeForLongLivedToken(code);
-      const { userId, userName, pages } = await fetchMetaUserAndPages(accessToken);
+      const { userId, userName, pages, grantedPermissions, diagnosticNote } =
+        await fetchMetaUserAndPages(accessToken);
       const defaultPageId =
         pages.find((p) => Boolean(p.igAccountId))?.pageId || pages[0]?.pageId || null;
 
@@ -780,6 +781,8 @@ async function startServer() {
         connectedAt: new Date().toISOString(),
         pages,
         selectedPageId: defaultPageId,
+        grantedPermissions,
+        diagnosticNote,
       });
 
       await workspaceStore.linkMetaPagesToAccounts({

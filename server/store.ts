@@ -468,6 +468,8 @@ class WorkspaceStore {
       tokenExpiresAt: this.data.meta.tokenExpiresAt,
       connectedAt: this.data.meta.connectedAt,
       selectedPageId: this.data.meta.selectedPageId,
+      grantedPermissions: this.data.meta.grantedPermissions,
+      diagnosticNote: this.data.meta.diagnosticNote,
       pages: this.data.meta.pages.map((p) => ({
         pageId: p.pageId,
         pageName: p.pageName,

@@ -72,6 +72,8 @@ export interface PublicMetaStatus {
   connectedAt?: string;
   pages: PublicMetaPage[];
   selectedPageId: string | null;
+  grantedPermissions?: string[];
+  diagnosticNote?: string;
 }
 
 export interface SchedulerSettings {

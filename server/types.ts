@@ -100,6 +100,8 @@ export interface MetaConnectionRecord {
   connectedAt?: string;
   pages: MetaPageRecord[];
   selectedPageId: string | null;
+  grantedPermissions?: string[];
+  diagnosticNote?: string;
 }
 
 export interface PublicMetaStatus {
@@ -111,6 +113,8 @@ export interface PublicMetaStatus {
   connectedAt?: string;
   pages: PublicMetaPage[];
   selectedPageId: string | null;
+  grantedPermissions?: string[];
+  diagnosticNote?: string;
 }
 
 export interface PublishLogEntry {

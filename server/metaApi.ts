@@ -173,6 +173,8 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
   userId: string;
   userName: string;
   pages: MetaPageRecord[];
+  grantedPermissions: string[];
+  diagnosticNote?: string;
 }> {
   const meRes = await fetch(
     `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name&access_token=${encodeURIComponent(
@@ -182,6 +184,23 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
   const meData = (await meRes.json()) as GraphMeResponse;
   if (!meRes.ok || !meData.id) {
     throw new Error(meData.error?.message || 'Failed to fetch Meta user profile');
+  }
+
+  let grantedPermissions: string[] = [];
+  try {
+    const permRes = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/me/permissions?access_token=${encodeURIComponent(
+        userAccessToken
+      )}`
+    );
+    const permData = (await permRes.json()) as {
+      data?: Array<{ permission: string; status: string }>;
+    };
+    grantedPermissions = (permData.data || [])
+      .filter((p) => p.status === 'granted')
+      .map((p) => p.permission);
+  } catch {
+    // Non-fatal
   }
 
   const fields =
@@ -206,10 +225,23 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
     igProfilePic: page.instagram_business_account?.profile_picture_url,
   }));
 
+  let diagnosticNote: string | undefined;
+  if (pages.length === 0) {
+    const required = ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
+    const missing = required.filter((perm) => !grantedPermissions.includes(perm));
+    if (missing.length > 0) {
+      diagnosticNote = `Missing granted permissions: ${missing.join(', ')}. Make sure "${meData.name}" is added as Admin/Tester in the Meta App (App Roles), those permissions are enabled in the Meta App, and all checkboxes are ticked in the Facebook popup.`;
+    } else {
+      diagnosticNote = `All permissions were granted for "${meData.name}", but this Facebook account manages 0 Facebook Pages (or no Page was ticked under "Edit access" in the popup). Create/link a Facebook Page with Full Control and connect your Instagram Business account to it.`;
+    }
+  }
+
   return {
     userId: meData.id,
     userName: meData.name,
     pages,
+    grantedPermissions,
+    diagnosticNote,
   };
 }
 

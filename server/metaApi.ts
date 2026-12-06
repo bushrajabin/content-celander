@@ -219,17 +219,22 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
     throw new Error(pagesData.error?.message || 'Failed to fetch connected Facebook Pages');
   }
 
-  const pages: MetaPageRecord[] = (pagesData.data || []).map((page) => ({
-    pageId: page.id,
-    pageName: page.name,
-    pageAccessToken: page.access_token,
-    pagePictureUrl: page.picture?.data?.url,
-    igAccountId: page.instagram_business_account?.id,
-    igUsername: page.instagram_business_account?.username,
-    igProfilePic: page.instagram_business_account?.profile_picture_url,
-  }));
+  const pages: MetaPageRecord[] = (pagesData.data || [])
+    .filter((page) => Boolean(page.id && page.access_token))
+    .map((page) => ({
+      pageId: page.id,
+      pageName: page.name,
+      pageAccessToken: page.access_token,
+      pagePictureUrl: page.picture?.data?.url,
+      igAccountId: page.instagram_business_account?.id,
+      igUsername: page.instagram_business_account?.username,
+      igProfilePic: page.instagram_business_account?.profile_picture_url,
+    }));
 
-  // Fallback for Pages owned by a Meta Business Portfolio when /me/accounts returns empty
+  const seenIds = new Set(pages.map((p) => p.pageId));
+  let bizErrorMsg = '';
+
+  // Fallback 1: Pages owned by a Meta Business Portfolio via /me/businesses
   if (pages.length === 0 || grantedPermissions.includes('business_management')) {
     try {
       const bizFields = `id,name,owned_pages.limit(100){${fields}},client_pages.limit(100){${fields}}`;
@@ -238,14 +243,16 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
           bizFields
         )}&access_token=${encodeURIComponent(userAccessToken)}`
       );
-      if (bizRes.ok) {
-        const bizData = (await bizRes.json()) as {
-          data?: Array<{
-            owned_pages?: { data?: GraphAccountsResponse['data'] };
-            client_pages?: { data?: GraphAccountsResponse['data'] };
-          }>;
-        };
-        const seenIds = new Set(pages.map((p) => p.pageId));
+      const bizData = (await bizRes.json()) as {
+        data?: Array<{
+          owned_pages?: { data?: GraphAccountsResponse['data'] };
+          client_pages?: { data?: GraphAccountsResponse['data'] };
+        }>;
+        error?: { message?: string };
+      };
+      if (!bizRes.ok) {
+        bizErrorMsg = bizData.error?.message || '';
+      } else {
         for (const biz of bizData.data || []) {
           const allBizPages = [
             ...(biz.owned_pages?.data || []),
@@ -294,16 +301,156 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
     }
   }
 
+  // Fallback 2: Read exact selected Page & Instagram IDs from /debug_token granular_scopes
+  // (Meta often returns /me/accounts = [] for Business-Portfolio Pages even when the user
+  // ticked "1 Page selected" in the OAuth dialog; direct /{pageId} fetch rescues the token.)
+  const granularPageIds = new Set<string>();
+  const granularIgIds = new Set<string>();
+  const directFetchNotes: string[] = [];
+
+  if (pages.length === 0) {
+    try {
+      const appAccessToken = `${getMetaAppId()}|${getMetaAppSecret()}`;
+      const debugRes = await fetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/debug_token?input_token=${encodeURIComponent(
+          userAccessToken
+        )}&access_token=${encodeURIComponent(appAccessToken)}`
+      );
+      const debugData = (await debugRes.json()) as {
+        data?: {
+          granular_scopes?: Array<{
+            scope?: string;
+            target_ids?: string[];
+          }>;
+        };
+        error?: { message?: string };
+      };
+      if (!debugRes.ok && debugData.error?.message) {
+        directFetchNotes.push(`debug_token: ${debugData.error.message}`);
+      }
+
+      for (const item of debugData.data?.granular_scopes || []) {
+        const scope = item.scope || '';
+        const ids = Array.isArray(item.target_ids) ? item.target_ids : [];
+        if (
+          scope === 'pages_show_list' ||
+          scope === 'pages_manage_posts' ||
+          scope === 'pages_read_engagement'
+        ) {
+          ids.forEach((id) => {
+            if (id) granularPageIds.add(id);
+          });
+        } else if (scope === 'instagram_basic' || scope === 'instagram_content_publish') {
+          ids.forEach((id) => {
+            if (id) granularIgIds.add(id);
+          });
+        }
+      }
+
+      // Resolve any selected Instagram accounts if Page node omits instagram_business_account
+      let fallbackIg: { id: string; username?: string; profile_picture_url?: string } | undefined;
+      for (const igId of granularIgIds) {
+        try {
+          const igRes = await fetch(
+            `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(
+              igId
+            )}?fields=id,username,profile_picture_url&access_token=${encodeURIComponent(
+              userAccessToken
+            )}`
+          );
+          if (igRes.ok) {
+            const igData = (await igRes.json()) as {
+              id?: string;
+              username?: string;
+              profile_picture_url?: string;
+            };
+            if (igData.id) {
+              fallbackIg = {
+                id: igData.id,
+                username: igData.username,
+                profile_picture_url: igData.profile_picture_url,
+              };
+              break;
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      for (const pageId of granularPageIds) {
+        if (seenIds.has(pageId)) continue;
+        try {
+          const pageRes = await fetch(
+            `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(
+              pageId
+            )}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(
+              userAccessToken
+            )}`
+          );
+          const pageData = (await pageRes.json()) as NonNullable<
+            GraphAccountsResponse['data']
+          >[number] & { error?: { message?: string } };
+
+          if (!pageRes.ok || !pageData.id) {
+            directFetchNotes.push(
+              `Page ${pageId}: ${pageData.error?.message || `HTTP ${pageRes.status}`}`
+            );
+            continue;
+          }
+          if (!pageData.access_token) {
+            directFetchNotes.push(
+              `Page "${pageData.name || pageId}" (${pageId}) found, but Meta withheld access_token`
+            );
+            continue;
+          }
+
+          seenIds.add(pageData.id);
+          const ig = pageData.instagram_business_account || fallbackIg;
+          pages.push({
+            pageId: pageData.id,
+            pageName: pageData.name || `Page ${pageData.id}`,
+            pageAccessToken: pageData.access_token,
+            pagePictureUrl: pageData.picture?.data?.url,
+            igAccountId: ig?.id,
+            igUsername: ig?.username,
+            igProfilePic: ig?.profile_picture_url,
+          });
+        } catch (err) {
+          directFetchNotes.push(
+            `Page ${pageId}: ${err instanceof Error ? err.message : 'fetch error'}`
+          );
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
   let diagnosticNote: string | undefined;
   if (pages.length === 0) {
     const required = ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
     const missing = required.filter((perm) => !grantedPermissions.includes(perm));
+    const detailParts: string[] = [];
+    if (granularPageIds.size > 0 || granularIgIds.size > 0) {
+      detailParts.push(
+        `Detected IDs in token (Pages: ${granularPageIds.size}, IG: ${granularIgIds.size})`
+      );
+    }
+    if (directFetchNotes.length > 0) {
+      detailParts.push(directFetchNotes.join('; '));
+    }
+    if (bizErrorMsg) {
+      detailParts.push(`/me/businesses: ${bizErrorMsg}`);
+    }
+    const detailSuffix = detailParts.length > 0 ? ` [${detailParts.join(' | ')}]` : '';
+
     if (missing.length > 0) {
-      diagnosticNote = `Missing granted permissions: ${missing.join(', ')}. Make sure "${meData.name}" is added as Admin/Tester in the Meta App (App Roles), those permissions are enabled in the Meta App, and all checkboxes are ticked in the Facebook popup.`;
+      diagnosticNote = `Missing granted permissions: ${missing.join(', ')}. Make sure "${meData.name}" is added as Admin/Tester in the Meta App (App Roles), those permissions are enabled in the Meta App, and all checkboxes are ticked in the Facebook popup.${detailSuffix}`;
     } else if (!grantedPermissions.includes('business_management')) {
-      diagnosticNote = `All Page permissions were granted for "${meData.name}", but 0 Pages were returned. If your Page is owned by a Meta Business Portfolio, check it under Facebook Settings -> Business Integrations or click "Retry with Business Portfolio Access" below.`;
+      diagnosticNote = `All Page permissions were granted for "${meData.name}", but 0 usable Page tokens were returned. Since your Page is owned by a Meta Business Portfolio, click "Retry with Business Portfolio Access" below (and ensure business_management is enabled in Meta App -> App Review -> Permissions and Features).${detailSuffix}`;
     } else {
-      diagnosticNote = `All permissions (including business_management) were granted for "${meData.name}", but 0 Pages were ticked in the Facebook popup. Open Facebook -> Settings -> Business Integrations -> View and edit, tick your Page & Instagram, and reconnect.`;
+      diagnosticNote = `All permissions (including business_management) were granted for "${meData.name}", but 0 Pages were returned.${detailSuffix} Check Facebook -> Settings -> Business Integrations -> View and edit, or Business Portfolio -> People -> Assign "Jon Doe" full control on both the Page and Instagram account.`;
     }
   }
 

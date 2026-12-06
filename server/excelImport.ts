@@ -244,7 +244,8 @@ function buildScheduledIso(
   scheduleRaw: unknown,
   dateRaw: unknown,
   timeRaw: unknown,
-  fallbackDayOffset: number
+  fallbackDayOffset: number,
+  tzOffsetMinutes: number
 ): { iso: string; warning?: string } {
   const parsedSchedule = parseDateValue(scheduleRaw);
   const parsedDate = parseDateValue(dateRaw);
@@ -265,17 +266,27 @@ function buildScheduledIso(
         ? parsedSchedule.minutes
         : 0);
 
-    const dt = new Date(datePart.year, datePart.month - 1, datePart.day, hours, minutes, 0);
+    const utcMs =
+      Date.UTC(datePart.year, datePart.month - 1, datePart.day, hours, minutes, 0) +
+      tzOffsetMinutes * 60_000;
+    const dt = new Date(utcMs);
     if (!Number.isNaN(dt.getTime())) {
       return { iso: dt.toISOString() };
     }
   }
 
-  const base = new Date();
-  base.setDate(base.getDate() + fallbackDayOffset);
-  base.setHours(parsedTime?.hours ?? 11, parsedTime?.minutes ?? 0, 0, 0);
+  const localNow = new Date(Date.now() - tzOffsetMinutes * 60_000);
+  const targetYear = localNow.getUTCFullYear();
+  const targetMonth = localNow.getUTCMonth();
+  const targetDay = localNow.getUTCDate() + fallbackDayOffset;
+  const fallbackHours = parsedTime?.hours ?? 11;
+  const fallbackMinutes = parsedTime?.minutes ?? 0;
+  const utcMs =
+    Date.UTC(targetYear, targetMonth, targetDay, fallbackHours, fallbackMinutes, 0) +
+    tzOffsetMinutes * 60_000;
+
   return {
-    iso: base.toISOString(),
+    iso: new Date(utcMs).toISOString(),
     warning:
       scheduleRaw || dateRaw
         ? 'Could not parse date cell; defaulted to sequential schedule.'
@@ -408,8 +419,13 @@ async function extractEmbeddedImagesByRow(
 export async function parseSpreadsheetBuffer(
   buffer: Buffer,
   fileName: string,
-  startingDayNumber: number
+  startingDayNumber: number,
+  tzOffsetMinutes?: number
 ): Promise<SheetPreviewResult> {
+  const resolvedTzOffset =
+    typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+      ? tzOffsetMinutes
+      : new Date().getTimezoneOffset();
   const ext = fileName.toLowerCase().split('.').pop() || '';
   const workbook = new ExcelJS.Workbook();
 
@@ -519,7 +535,8 @@ export async function parseSpreadsheetBuffer(
       valuesByRole.schedule,
       valuesByRole.date,
       valuesByRole.time,
-      seqIndex - 1
+      seqIndex - 1,
+      resolvedTzOffset
     );
     if (scheduleResult.warning) {
       warnings.push(scheduleResult.warning);

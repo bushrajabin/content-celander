@@ -283,10 +283,14 @@ async function startServer() {
           ? 1
           : Math.max(...existingPosts.map((p) => p.dayNumber)) + 1;
 
+      const rawTz = Number(req.body?.tzOffsetMinutes);
+      const tzOffsetMinutes = Number.isFinite(rawTz) ? rawTz : undefined;
+
       const preview = await parseSpreadsheetBuffer(
         req.file.buffer,
         req.file.originalname,
-        startingDay
+        startingDay,
+        tzOffsetMinutes
       );
       res.json(preview);
     } catch (err) {

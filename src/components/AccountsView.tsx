@@ -285,6 +285,20 @@ export function AccountsView({
           </div>
         </div>
 
+        {meta.connected && meta.pages.length === 0 && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 p-4 text-xs text-amber-200 space-y-1.5">
+            <div className="font-semibold text-amber-100">
+              Facebook logged in{meta.userName ? ` as ${meta.userName}` : ''}, but 0 Facebook Pages / Instagram accounts were returned
+            </div>
+            <p className="text-amber-200/90 leading-relaxed">
+              Posts are still in <strong>Sandbox Mode</strong> (fake IDs like <code>ig_sbx_...</code>). To link your real Instagram:
+              1) Ensure your Instagram is a Professional (Business/Creator) account linked to a Facebook Page,
+              2) If the Meta App is in Development Mode, ask the app owner to add your Facebook account under <strong>App Roles → Tester/Admin</strong>,
+              3) Click <strong>Disconnect All</strong> then <strong>Connect Facebook & Instagram</strong> and make sure your Page & Instagram are checked in the Facebook popup.
+            </p>
+          </div>
+        )}
+
         <div className="rounded-lg border border-slate-800 bg-[#090D16] p-4 space-y-3 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium text-slate-200">

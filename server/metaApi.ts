@@ -89,6 +89,7 @@ export function buildMetaAuthorizationUrl(state: string): string {
     redirect_uri: getMetaCallbackUrl(),
     state,
     response_type: 'code',
+    auth_type: 'rerequest',
     scope: [
       'pages_show_list',
       'pages_read_engagement',
@@ -186,7 +187,7 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
   const fields =
     'id,name,access_token,picture{url},instagram_business_account{id,username,profile_picture_url}';
   const pagesRes = await fetch(
-    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=${encodeURIComponent(
+    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?limit=100&fields=${encodeURIComponent(
       fields
     )}&access_token=${encodeURIComponent(userAccessToken)}`
   );

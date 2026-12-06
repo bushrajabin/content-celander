@@ -269,6 +269,7 @@ export async function previewExcelSheet(
   formData.append('sheet', file);
   formData.append('replaceExisting', String(replaceExisting));
   formData.append('accountId', accountId);
+  formData.append('tzOffsetMinutes', String(new Date().getTimezoneOffset()));
   const res = await fetch('/api/import/preview', {
     method: 'POST',
     body: formData,

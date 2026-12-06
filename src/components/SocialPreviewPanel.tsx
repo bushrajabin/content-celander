@@ -1,6 +1,7 @@
 import {
   Bookmark,
   CheckCircle2,
+  Clock,
   Edit3,
   Heart,
   Image as ImageIcon,
@@ -14,10 +15,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { PostItem, PublicSocialAccount } from '../types';
+import { formatCountdown } from '../utils/countdown';
 
 interface SocialPreviewPanelProps {
   post: PostItem | null;
   accounts: PublicSocialAccount[];
+  autoPostEnabled: boolean;
   busyPostId: string | null;
   onApprove: (post: PostItem, autoPublishNow: boolean) => void;
   onReject: (post: PostItem) => void;
@@ -55,6 +58,7 @@ function platformLabel(platform: PostItem['platform']): string {
 export function SocialPreviewPanel({
   post,
   accounts,
+  autoPostEnabled,
   busyPostId,
   onApprove,
   onReject,
@@ -64,10 +68,18 @@ export function SocialPreviewPanel({
 }: SocialPreviewPanelProps) {
   const [previewChannel, setPreviewChannel] = useState<'instagram' | 'facebook'>('instagram');
   const [imgFailed, setImgFailed] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setImgFailed(false);
   }, [post?.id, post?.imageUrl]);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   if (!post) {
     return (
@@ -89,6 +101,10 @@ export function SocialPreviewPanel({
   const isBusy = busyPostId === post.id;
   const statusInfo = STATUS_LABELS[post.status];
   const showImage = Boolean(post.imageUrl) && !imgFailed;
+  const scheduledMs = new Date(post.scheduledAt).getTime();
+  const remainingMs = Number.isNaN(scheduledMs) ? null : scheduledMs - nowMs;
+  const accountAutoEnabled = postAccount ? postAccount.autoPostEnabled : true;
+  const schedulerActive = autoPostEnabled && accountAutoEnabled;
 
   return (
     <div className="space-y-4">
@@ -151,6 +167,45 @@ export function SocialPreviewPanel({
           </span>
           <span className="font-sans">{post.language}</span>
         </div>
+
+        {remainingMs !== null && post.status !== 'posted' && (
+          <div className="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-[#090D16] px-3 py-2 text-xs font-mono tabular-nums">
+            <Clock
+              className={`h-3.5 w-3.5 shrink-0 ${
+                post.status === 'approved' && schedulerActive
+                  ? 'text-indigo-400'
+                  : 'text-amber-400'
+              }`}
+            />
+            {post.status === 'approved' ? (
+              schedulerActive ? (
+                remainingMs > 0 ? (
+                  <span className="text-indigo-200">
+                    Auto-posts in <strong className="text-white">{formatCountdown(remainingMs)}</strong>
+                  </span>
+                ) : (
+                  <span className="text-emerald-300">
+                    Due now — auto-publishing within 10s
+                  </span>
+                )
+              ) : (
+                <span className="text-slate-300 font-sans">
+                  Auto-post paused ({remainingMs > 0 ? `${formatCountdown(remainingMs)} left` : 'schedule due'})
+                </span>
+              )
+            ) : post.status === 'pending_approval' ? (
+              <span className="text-amber-200/90 font-sans">
+                {remainingMs > 0
+                  ? `Scheduled in ${formatCountdown(remainingMs)} — approve to enable auto-post`
+                  : 'Schedule time reached — approve to post immediately'}
+              </span>
+            ) : (
+              <span className="text-slate-400 font-sans">
+                Scheduled: {formatDateTime(post.scheduledAt)}
+              </span>
+            )}
+          </div>
+        )}
 
         <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
           {post.caption}

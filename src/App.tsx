@@ -1,5 +1,6 @@
 import {
   CheckCheck,
+  Clock,
   Loader2,
   Pause,
   Play,
@@ -35,6 +36,7 @@ import { Sidebar } from './components/Sidebar';
 import { SocialPreviewPanel } from './components/SocialPreviewPanel';
 import { TopBar } from './components/TopBar';
 import { UploadPostModal } from './components/UploadPostModal';
+import { formatCountdown } from './utils/countdown';
 import type {
   PostItem,
   PublishMode,
@@ -65,6 +67,7 @@ export default function App() {
   const [approvingAll, setApprovingAll] = useState(false);
   const [connectingMeta, setConnectingMeta] = useState(false);
   const [notice, setNotice] = useState<NoticeBanner | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const showNotice = useCallback((tone: NoticeBanner['tone'], message: string) => {
     setNotice({ tone, message });
@@ -108,6 +111,13 @@ export default function App() {
     }, 8000);
     return () => clearInterval(pollId);
   }, [refreshWorkspace]);
+
+  useEffect(() => {
+    const tickId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(tickId);
+  }, []);
 
   // Listen for Meta OAuth popup callback postMessage
   useEffect(() => {
@@ -432,6 +442,21 @@ export default function App() {
   const liveAccountsCount = accounts.filter(
     (a) => a.connected && a.publishMode === 'meta_live'
   ).length;
+  const accountMap = new Map(accounts.map((a) => [a.id, a]));
+  const nextAutoPost = visiblePosts
+    .filter((p) => {
+      if (p.status !== 'approved') return false;
+      const acc = accountMap.get(p.accountId);
+      return !acc || acc.autoPostEnabled;
+    })
+    .sort(
+      (a, b) =>
+        new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime() ||
+        a.dayNumber - b.dayNumber
+    )[0] ?? null;
+  const nextDiffMs = nextAutoPost
+    ? new Date(nextAutoPost.scheduledAt).getTime() - nowMs
+    : null;
 
   return (
     <div className="flex min-h-screen bg-[#090D16] text-slate-100">
@@ -591,6 +616,28 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono tabular-nums">
+                  {nextAutoPost && nextDiffMs !== null ? (
+                    <span className="inline-flex items-center gap-1.5 text-indigo-300">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {!settings.autoPostEnabled
+                          ? `Paused · Day ${nextAutoPost.dayNumber}`
+                          : nextDiffMs <= 0
+                            ? `Day ${nextAutoPost.dayNumber} due now · publishing...`
+                            : `Next post: Day ${nextAutoPost.dayNumber} in ${formatCountdown(nextDiffMs)}`}
+                      </span>
+                    </span>
+                  ) : pendingCount > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 text-amber-300/90 font-sans">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span>Approve posts to start countdown</span>
+                    </span>
+                  ) : null}
+                  {((nextAutoPost && nextDiffMs !== null) || pendingCount > 0) && (
+                    <span className="text-slate-700" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
                   <span className="font-sans">
                     Live Channels:{' '}
                     <strong className="font-medium text-slate-200">
@@ -637,6 +684,7 @@ export default function App() {
                   <SocialPreviewPanel
                     post={selectedPost}
                     accounts={accounts}
+                    autoPostEnabled={settings.autoPostEnabled}
                     busyPostId={busyPostId}
                     onApprove={(post, immediate) => void handleApprove(post, immediate)}
                     onReject={(post) => void handleReject(post)}

@@ -42,9 +42,43 @@ type ColumnRole =
   | 'poster';
 
 const HEADER_ALIASES: Record<ColumnRole, string[]> = {
-  dayNumber: ['day', 'day#', 'dayno', 'daynumber', 'sno', 'srno', 'no'],
-  title: ['title', 'posttitle', 'topic', 'campaign', 'subject', 'headline', 'name'],
-  caption: ['caption', 'postcaption', 'content', 'description', 'copy', 'text', 'message', 'body'],
+  dayNumber: ['day', 'day#', 'dayno', 'daynumber', 'sno', 'srno', 'slno', 'serial', 'serialno', 'no', 'id'],
+  title: [
+    'title',
+    'posttitle',
+    'topic',
+    'campaign',
+    'subject',
+    'headline',
+    'heading',
+    'hook',
+    'theme',
+    'name',
+    'post',
+    'postname',
+    'offer',
+    'category',
+  ],
+  caption: [
+    'caption',
+    'postcaption',
+    'content',
+    'description',
+    'copy',
+    'text',
+    'message',
+    'body',
+    'details',
+    'detail',
+    'notes',
+    'note',
+    'summary',
+    'script',
+    'posttext',
+    'igcaption',
+    'fbcaption',
+    'writeup',
+  ],
   hashtags: ['hashtags', 'hashtag', 'tags', 'tag'],
   platform: ['platform', 'platforms', 'channel', 'channels', 'socialmedia', 'network', 'account'],
   language: ['language', 'lang'],
@@ -69,6 +103,16 @@ const HEADER_ALIASES: Record<ColumnRole, string[]> = {
     'creativeurl',
     'filename',
     'file',
+    'link',
+    'url',
+    'drivelink',
+    'googledrive',
+    'graphic',
+    'banner',
+    'asset',
+    'attachment',
+    'visual',
+    'thumbnail',
   ],
 };
 
@@ -84,8 +128,8 @@ function detectColumnRole(headerText: string): ColumnRole | null {
       return role;
     }
   }
-  if (key.includes('caption') || key.includes('copy') || key.includes('description')) return 'caption';
-  if (key.includes('title') || key.includes('topic')) return 'title';
+  if (key.includes('caption') || key.includes('copy') || key.includes('description') || key.includes('detail')) return 'caption';
+  if (key.includes('title') || key.includes('topic') || key.includes('heading') || key.includes('hook')) return 'title';
   if (key.includes('hashtag')) return 'hashtags';
   if (key.includes('platform') || key.includes('channel')) return 'platform';
   if (
@@ -93,7 +137,10 @@ function detectColumnRole(headerText: string): ColumnRole | null {
     key.includes('image') ||
     key.includes('media') ||
     key.includes('photo') ||
-    key.includes('creative')
+    key.includes('creative') ||
+    key.includes('graphic') ||
+    key.includes('banner') ||
+    key.includes('drive')
   ) {
     return 'poster';
   }
@@ -361,6 +408,8 @@ async function extractEmbeddedImagesByRow(
 
   await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });
 
+  const writeTasks: Array<Promise<void>> = [];
+
   for (const imgRef of sheetImages) {
     const mediaId = Number(imgRef.imageId);
     const media = Number.isFinite(mediaId) ? workbook.getImage(mediaId) : undefined;
@@ -390,10 +439,6 @@ async function extractEmbeddedImagesByRow(
             ? '.gif'
             : '.png';
 
-    const savedName = `xl_poster_${crypto.randomUUID()}${safeExt}`;
-    const destPath = path.join(UPLOADS_DIR, savedName);
-    await fs.promises.writeFile(destPath, imgBuffer);
-
     const tl = imgRef.range?.tl;
     let oneBasedRow = 1;
     if (typeof tl?.row === 'number') {
@@ -403,17 +448,131 @@ async function extractEmbeddedImagesByRow(
       oneBasedRow = tl.nativeRow + 1;
     }
 
-    if (!map.has(oneBasedRow)) {
-      map.set(oneBasedRow, {
-        imageUrl: `/uploads/${savedName}`,
-        fileName: media.filename
-          ? path.basename(media.filename)
-          : `row_${oneBasedRow}_poster${safeExt}`,
-      });
-    }
+    if (map.has(oneBasedRow)) continue;
+
+    const savedName = `xl_poster_${crypto.randomUUID()}${safeExt}`;
+    const destPath = path.join(UPLOADS_DIR, savedName);
+    const bufToWrite = imgBuffer;
+    map.set(oneBasedRow, {
+      imageUrl: `/uploads/${savedName}`,
+      fileName: media.filename
+        ? path.basename(media.filename)
+        : `row_${oneBasedRow}_poster${safeExt}`,
+    });
+    writeTasks.push(fs.promises.writeFile(destPath, bufToWrite));
+  }
+
+  if (writeTasks.length > 0) {
+    await Promise.all(writeTasks);
   }
 
   return map;
+}
+
+async function extractWorkbookMediaSequential(
+  workbook: ExcelJS.Workbook
+): Promise<Array<{ imageUrl: string; fileName: string }>> {
+  const rawMedia = (workbook as unknown as {
+    media?: Array<{
+      type?: string;
+      extension?: string;
+      buffer?: Uint8Array | Buffer;
+      base64?: string;
+      name?: string;
+    }>;
+  }).media;
+  if (!Array.isArray(rawMedia) || rawMedia.length === 0) return [];
+
+  await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });
+  const results: Array<{ imageUrl: string; fileName: string }> = [];
+  const writeTasks: Array<Promise<void>> = [];
+
+  for (let i = 0; i < rawMedia.length; i++) {
+    const media = rawMedia[i];
+    if (!media || (media.type && media.type !== 'image')) continue;
+    let imgBuffer: Buffer | null = null;
+    if (media.buffer) {
+      imgBuffer = Buffer.isBuffer(media.buffer) ? media.buffer : Buffer.from(media.buffer);
+    } else if (media.base64) {
+      const cleanB64 = media.base64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+      imgBuffer = Buffer.from(cleanB64, 'base64');
+    }
+    if (!imgBuffer || imgBuffer.length === 0) continue;
+
+    const rawExt = (media.extension || 'png').toLowerCase();
+    const safeExt =
+      rawExt === 'jpeg' || rawExt === 'jpg'
+        ? '.jpg'
+        : rawExt === 'webp'
+          ? '.webp'
+          : rawExt === 'gif'
+            ? '.gif'
+            : '.png';
+
+    const savedName = `xl_media_${crypto.randomUUID()}${safeExt}`;
+    const destPath = path.join(UPLOADS_DIR, savedName);
+    results.push({
+      imageUrl: `/uploads/${savedName}`,
+      fileName: media.name || `sheet_image_${i + 1}${safeExt}`,
+    });
+    writeTasks.push(fs.promises.writeFile(destPath, imgBuffer));
+  }
+
+  if (writeTasks.length > 0) {
+    await Promise.all(writeTasks);
+  }
+  return results;
+}
+
+function findBestHeaderInWorksheet(worksheet: ExcelJS.Worksheet): {
+  headerRowNumber: number;
+  columnMap: Map<number, ColumnRole>;
+  detectedColumns: Record<string, string>;
+} | null {
+  const scanLimit = Math.min(15, Math.max(worksheet.rowCount, 1));
+  let fallbackSingle: {
+    headerRowNumber: number;
+    columnMap: Map<number, ColumnRole>;
+    detectedColumns: Record<string, string>;
+  } | null = null;
+
+  for (let r = 1; r <= scanLimit; r++) {
+    const row = worksheet.getRow(r);
+    let matches = 0;
+    const tempMap = new Map<number, ColumnRole>();
+    const tempDetected: Record<string, string> = {};
+
+    row.eachCell((cell, colNumber) => {
+      const text = extractCellText(extractCellRawValue(cell));
+      const role = detectColumnRole(text);
+      if (role && !Object.values(tempMap).includes(role)) {
+        tempMap.set(colNumber, role);
+        tempDetected[role] = text;
+        matches++;
+      } else if (role && !tempMap.has(colNumber)) {
+        tempMap.set(colNumber, role);
+        tempDetected[role] = text;
+        matches++;
+      }
+    });
+
+    if (matches >= 2) {
+      return {
+        headerRowNumber: r,
+        columnMap: tempMap,
+        detectedColumns: tempDetected,
+      };
+    }
+    if (matches === 1 && !fallbackSingle) {
+      fallbackSingle = {
+        headerRowNumber: r,
+        columnMap: tempMap,
+        detectedColumns: tempDetected,
+      };
+    }
+  }
+
+  return fallbackSingle;
 }
 
 export async function parseSpreadsheetBuffer(
@@ -437,10 +596,36 @@ export async function parseSpreadsheetBuffer(
     throw new Error('Please upload a .xlsx or .csv file.');
   }
 
-  const worksheet = workbook.worksheets[0];
-  if (!worksheet || worksheet.rowCount < 2) {
+  if (!workbook.worksheets || workbook.worksheets.length === 0) {
+    throw new Error('The spreadsheet has no worksheets.');
+  }
+
+  let worksheet: ExcelJS.Worksheet | undefined;
+  let headerResult: ReturnType<typeof findBestHeaderInWorksheet> = null;
+
+  for (const ws of workbook.worksheets) {
+    if (!ws || ws.rowCount < 2) continue;
+    const found = findBestHeaderInWorksheet(ws);
+    if (found) {
+      worksheet = ws;
+      headerResult = found;
+      break;
+    }
+  }
+
+  if (!worksheet) {
+    worksheet = workbook.worksheets.find((ws) => ws && ws.rowCount >= 2);
+  }
+  if (!worksheet) {
     throw new Error('The spreadsheet is empty or missing data rows.');
   }
+  if (!headerResult || headerResult.columnMap.size === 0) {
+    throw new Error(
+      'Could not detect columns. Include headers such as Title, Caption, Date, Time, and Platform.'
+    );
+  }
+
+  const { headerRowNumber, columnMap, detectedColumns } = headerResult;
 
   // Extract any images embedded directly inside the .xlsx worksheet
   const embeddedImagesByRow =
@@ -448,50 +633,20 @@ export async function parseSpreadsheetBuffer(
       ? await extractEmbeddedImagesByRow(workbook, worksheet)
       : new Map<number, { imageUrl: string; fileName: string }>();
 
-  let headerRowNumber = 1;
-  const columnMap = new Map<number, ColumnRole>();
-  const detectedColumns: Record<string, string> = {};
-
-  for (let r = 1; r <= Math.min(5, worksheet.rowCount); r++) {
-    const row = worksheet.getRow(r);
-    let matches = 0;
-    const tempMap = new Map<number, ColumnRole>();
-    const tempDetected: Record<string, string> = {};
-
-    row.eachCell((cell, colNumber) => {
-      const text = extractCellText(extractCellRawValue(cell));
-      const role = detectColumnRole(text);
-      if (role && !Object.values(tempMap).includes(role)) {
-        tempMap.set(colNumber, role);
-        tempDetected[role] = text;
-        matches++;
-      } else if (role && !tempMap.has(colNumber)) {
-        tempMap.set(colNumber, role);
-        tempDetected[role] = text;
-        matches++;
-      }
-    });
-
-    if (matches >= 2) {
-      headerRowNumber = r;
-      tempMap.forEach((v, k) => columnMap.set(k, v));
-      Object.assign(detectedColumns, tempDetected);
-      break;
-    }
-  }
-
-  if (columnMap.size === 0) {
-    throw new Error(
-      'Could not detect columns. Include headers such as Title, Caption, Date, Time, and Platform.'
-    );
-  }
+  // Fallback for in-cell / richData Excel images where worksheet.getImages() is empty
+  const fallbackMediaList =
+    ext === 'xlsx' && embeddedImagesByRow.size === 0
+      ? await extractWorkbookMediaSequential(workbook)
+      : [];
 
   const rows: ParsedSheetRow[] = [];
   let seqIndex = 0;
-  const maxRow = Math.max(
-    worksheet.rowCount,
-    ...Array.from(embeddedImagesByRow.keys(), (k) => k)
+  let consecutiveEmptyRows = 0;
+  const maxImageRow = Array.from(embeddedImagesByRow.keys()).reduce(
+    (max, k) => (k > max ? k : max),
+    0
   );
+  const maxRow = Math.min(Math.max(worksheet.rowCount, maxImageRow), 5000);
 
   for (let r = headerRowNumber + 1; r <= maxRow; r++) {
     const row = worksheet.getRow(r);
@@ -507,7 +662,12 @@ export async function parseSpreadsheetBuffer(
     });
 
     const embeddedImg = embeddedImagesByRow.get(r);
-    if (!hasAnyValue && !embeddedImg) continue;
+    if (!hasAnyValue && !embeddedImg) {
+      consecutiveEmptyRows++;
+      if (consecutiveEmptyRows >= 50) break;
+      continue;
+    }
+    consecutiveEmptyRows = 0;
     seqIndex++;
 
     const warnings: string[] = [];
@@ -547,8 +707,15 @@ export async function parseSpreadsheetBuffer(
       warnings.push(posterInfo.warning);
     }
 
-    const finalImageUrl = embeddedImg?.imageUrl || posterInfo.imageUrl;
-    const finalPosterName = posterInfo.posterFileName || embeddedImg?.fileName || '';
+    const sequentialFallbackImg =
+      !embeddedImg && !posterInfo.imageUrl && fallbackMediaList[seqIndex - 1]
+        ? fallbackMediaList[seqIndex - 1]
+        : undefined;
+
+    const finalImageUrl =
+      embeddedImg?.imageUrl || posterInfo.imageUrl || sequentialFallbackImg?.imageUrl || '';
+    const finalPosterName =
+      posterInfo.posterFileName || embeddedImg?.fileName || sequentialFallbackImg?.fileName || '';
 
     const valid = Boolean(title.trim() && caption.trim());
 
@@ -575,7 +742,8 @@ export async function parseSpreadsheetBuffer(
   return {
     rows,
     detectedColumns,
-    embeddedImagesCount: embeddedImagesByRow.size,
+    embeddedImagesCount:
+      embeddedImagesByRow.size > 0 ? embeddedImagesByRow.size : fallbackMediaList.length,
     totalRows: rows.length,
     validRows: rows.filter((r) => r.valid).length,
   };

@@ -412,6 +412,21 @@ export function ExcelImportModal({
                 </div>
               </div>
 
+              {validCount > 30 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200">
+                  <span>
+                    This sheet has <strong>{validCount}</strong> rows (max 30 posts per account). Trim to 30 or split across multiple accounts.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRows((prev) => prev.filter((r) => r.valid).slice(0, 30))}
+                    className="rounded-md border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 font-medium text-amber-100 hover:bg-amber-500/30 whitespace-nowrap"
+                  >
+                    Keep First 30 Rows
+                  </button>
+                </div>
+              )}
+
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#090D16]">
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">

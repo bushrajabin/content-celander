@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import ExcelJS from 'exceljs';
 import fs from 'fs';
+import JSZip from 'jszip';
 import path from 'path';
 import { Readable } from 'stream';
 import { UPLOADS_DIR } from './store.ts';
@@ -575,6 +576,134 @@ function findBestHeaderInWorksheet(worksheet: ExcelJS.Worksheet): {
   return fallbackSingle;
 }
 
+async function extractZipImagesAndCleanXlsx(buffer: Buffer): Promise<{
+  cleanedBuffer: Buffer;
+  zipImagesByRow: Map<number, { imageUrl: string; fileName: string }>;
+  zipMediaList: Array<{ imageUrl: string; fileName: string }>;
+}> {
+  const zip = await JSZip.loadAsync(buffer);
+  const zipImagesByRow = new Map<number, { imageUrl: string; fileName: string }>();
+  const zipMediaList: Array<{ imageUrl: string; fileName: string }> = [];
+
+  await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });
+  const writeTasks: Array<Promise<void>> = [];
+
+  // Map xl/media/* file paths -> saved upload info
+  const savedMediaByZipPath = new Map<string, { imageUrl: string; fileName: string }>();
+  const mediaPaths = Object.keys(zip.files)
+    .filter((p) => /^xl\/media\/[^/]+$/i.test(p) && !zip.files[p].dir)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+  for (const mediaPath of mediaPaths) {
+    const file = zip.files[mediaPath];
+    const imgBuf = await file.async('nodebuffer');
+    if (!imgBuf || imgBuf.length === 0) continue;
+
+    const ext = path.extname(mediaPath).toLowerCase();
+    const safeExt =
+      ext === '.jpg' || ext === '.jpeg'
+        ? '.jpg'
+        : ext === '.webp'
+          ? '.webp'
+          : ext === '.gif'
+            ? '.gif'
+            : '.png';
+    const savedName = `xl_zip_${crypto.randomUUID()}${safeExt}`;
+    const destPath = path.join(UPLOADS_DIR, savedName);
+    const info = {
+      imageUrl: `/uploads/${savedName}`,
+      fileName: path.basename(mediaPath),
+    };
+    savedMediaByZipPath.set(mediaPath.toLowerCase(), info);
+    zipMediaList.push(info);
+    writeTasks.push(fs.promises.writeFile(destPath, imgBuf));
+  }
+
+  // Parse drawing rels & anchors so embedded row images keep their exact row positions
+  const drawingXmlPaths = Object.keys(zip.files).filter(
+    (p) => /^xl\/drawings\/[^/]+\.xml$/i.test(p) && !zip.files[p].dir
+  );
+
+  for (const drawingPath of drawingXmlPaths) {
+    const baseName = path.basename(drawingPath);
+    const relsPath = `xl/drawings/_rels/${baseName}.rels`;
+    const rIdToMedia = new Map<string, { imageUrl: string; fileName: string }>();
+
+    const relsFile = zip.files[relsPath];
+    if (relsFile) {
+      const relsXml = await relsFile.async('string');
+      const relTagMatches = relsXml.matchAll(/<Relationship\b[^>]*>/gi);
+      for (const m of relTagMatches) {
+        const tag = m[0];
+        const idMatch = tag.match(/\bId=["']([^"']+)["']/i);
+        const targetMatch = tag.match(/\bTarget=["']([^"']+)["']/i);
+        if (!idMatch || !targetMatch) continue;
+
+        let target = targetMatch[1].replace(/\\/g, '/');
+        if (target.startsWith('../')) {
+          target = `xl/${target.slice(3)}`;
+        } else if (target.startsWith('/')) {
+          target = target.slice(1);
+        } else if (!target.startsWith('xl/')) {
+          target = `xl/drawings/${target}`;
+        }
+        const mediaInfo = savedMediaByZipPath.get(target.toLowerCase());
+        if (mediaInfo) {
+          rIdToMedia.set(idMatch[1], mediaInfo);
+        }
+      }
+    }
+
+    const drawingXml = await zip.files[drawingPath].async('string');
+    const anchorMatches = drawingXml.matchAll(
+      /<(?:xdr:)?(?:twoCellAnchor|oneCellAnchor)\b[\s\S]*?<\/(?:xdr:)?(?:twoCellAnchor|oneCellAnchor)>/gi
+    );
+    for (const am of anchorMatches) {
+      const block = am[0];
+      const rowMatch = block.match(
+        /<(?:xdr:)?from>[\s\S]*?<(?:xdr:)?row>(\d+)<\/(?:xdr:)?row>/i
+      );
+      const embedMatch = block.match(/\br:(?:embed|link)=["']([^"']+)["']/i);
+      if (!rowMatch || !embedMatch) continue;
+
+      const oneBasedRow = Number(rowMatch[1]) + 1;
+      const mediaInfo = rIdToMedia.get(embedMatch[1]);
+      if (mediaInfo && !zipImagesByRow.has(oneBasedRow)) {
+        zipImagesByRow.set(oneBasedRow, mediaInfo);
+      }
+    }
+  }
+
+  if (writeTasks.length > 0) {
+    await Promise.all(writeTasks);
+  }
+
+  // Strip drawing/vml tags from worksheets & rels so ExcelJS never crashes on broken anchors
+  for (const zipPath of Object.keys(zip.files)) {
+    if (zip.files[zipPath].dir) continue;
+    if (/^xl\/worksheets\/[^/]+\.xml$/i.test(zipPath)) {
+      const xml = await zip.files[zipPath].async('string');
+      const cleaned = xml
+        .replace(/<drawing\b[^>]*\/?>(?:<\/drawing>)?/gi, '')
+        .replace(/<legacyDrawing\b[^>]*\/?>(?:<\/legacyDrawing>)?/gi, '')
+        .replace(/<legacyDrawingHF\b[^>]*\/?>(?:<\/legacyDrawingHF>)?/gi, '');
+      zip.file(zipPath, cleaned);
+    } else if (/^xl\/worksheets\/_rels\/[^/]+\.rels$/i.test(zipPath)) {
+      const relXml = await zip.files[zipPath].async('string');
+      const cleanedRel = relXml.replace(
+        /<Relationship\b[^>]*Type=["'][^"']*(?:drawing|vmlDrawing)[^"']*["'][^>]*\/?>(?:<\/Relationship>)?/gi,
+        ''
+      );
+      zip.file(zipPath, cleanedRel);
+    } else if (/^xl\/(?:drawings|comments|vmlDrawings)\//i.test(zipPath)) {
+      zip.remove(zipPath);
+    }
+  }
+
+  const cleanedBuffer = await zip.generateAsync({ type: 'nodebuffer' });
+  return { cleanedBuffer, zipImagesByRow, zipMediaList };
+}
+
 export async function parseSpreadsheetBuffer(
   buffer: Buffer,
   fileName: string,
@@ -588,10 +717,20 @@ export async function parseSpreadsheetBuffer(
   const ext = fileName.toLowerCase().split('.').pop() || '';
   const workbook = new ExcelJS.Workbook();
 
+  let zipImagesByRow = new Map<number, { imageUrl: string; fileName: string }>();
+  let zipMediaList: Array<{ imageUrl: string; fileName: string }> = [];
+
   if (ext === 'csv') {
     await workbook.csv.read(Readable.from(buffer));
   } else if (ext === 'xlsx') {
-    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    try {
+      await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    } catch {
+      const fallback = await extractZipImagesAndCleanXlsx(buffer);
+      zipImagesByRow = fallback.zipImagesByRow;
+      zipMediaList = fallback.zipMediaList;
+      await workbook.xlsx.load(fallback.cleanedBuffer as unknown as ArrayBuffer);
+    }
   } else {
     throw new Error('Please upload a .xlsx or .csv file.');
   }
@@ -628,15 +767,19 @@ export async function parseSpreadsheetBuffer(
   const { headerRowNumber, columnMap, detectedColumns } = headerResult;
 
   // Extract any images embedded directly inside the .xlsx worksheet
-  const embeddedImagesByRow =
-    ext === 'xlsx'
+  const excelJsImagesByRow =
+    ext === 'xlsx' && zipImagesByRow.size === 0
       ? await extractEmbeddedImagesByRow(workbook, worksheet)
       : new Map<number, { imageUrl: string; fileName: string }>();
+  const embeddedImagesByRow =
+    zipImagesByRow.size > 0 ? zipImagesByRow : excelJsImagesByRow;
 
-  // Fallback for in-cell / richData Excel images where worksheet.getImages() is empty
+  // Fallback for in-cell / richData Excel images where row-anchored images are empty
   const fallbackMediaList =
     ext === 'xlsx' && embeddedImagesByRow.size === 0
-      ? await extractWorkbookMediaSequential(workbook)
+      ? zipMediaList.length > 0
+        ? zipMediaList
+        : await extractWorkbookMediaSequential(workbook)
       : [];
 
   const rows: ParsedSheetRow[] = [];

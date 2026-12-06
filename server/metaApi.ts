@@ -252,16 +252,39 @@ export async function fetchMetaUserAndPages(userAccessToken: string): Promise<{
             ...(biz.client_pages?.data || []),
           ];
           for (const page of allBizPages) {
-            if (!page.id || !page.access_token || seenIds.has(page.id)) continue;
-            seenIds.add(page.id);
+            if (!page.id || seenIds.has(page.id)) continue;
+            let resolvedPage = page;
+            if (!resolvedPage.access_token) {
+              try {
+                const singleRes = await fetch(
+                  `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(
+                    page.id
+                  )}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(
+                    userAccessToken
+                  )}`
+                );
+                if (singleRes.ok) {
+                  const singleData = (await singleRes.json()) as NonNullable<
+                    GraphAccountsResponse['data']
+                  >[number];
+                  if (singleData?.id) {
+                    resolvedPage = singleData;
+                  }
+                }
+              } catch {
+                // ignore
+              }
+            }
+            if (!resolvedPage.access_token) continue;
+            seenIds.add(resolvedPage.id);
             pages.push({
-              pageId: page.id,
-              pageName: page.name,
-              pageAccessToken: page.access_token,
-              pagePictureUrl: page.picture?.data?.url,
-              igAccountId: page.instagram_business_account?.id,
-              igUsername: page.instagram_business_account?.username,
-              igProfilePic: page.instagram_business_account?.profile_picture_url,
+              pageId: resolvedPage.id,
+              pageName: resolvedPage.name,
+              pageAccessToken: resolvedPage.access_token,
+              pagePictureUrl: resolvedPage.picture?.data?.url,
+              igAccountId: resolvedPage.instagram_business_account?.id,
+              igUsername: resolvedPage.instagram_business_account?.username,
+              igProfilePic: resolvedPage.instagram_business_account?.profile_picture_url,
             });
           }
         }

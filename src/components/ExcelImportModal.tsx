@@ -54,17 +54,21 @@ export function ExcelImportModal({
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!open) return;
-    setTargetAccountId(defaultAccountId || accounts[0]?.id || 'acc_primary');
-    setSheetFile(null);
-    setPreview(null);
-    setRows([]);
-    setUploadedPosters([]);
-    setReplaceExisting(false);
-    setAutoApprove(false);
-    setAutoPublishOnApprove(true);
-    setError(null);
+    if (open && !wasOpenRef.current) {
+      setTargetAccountId(defaultAccountId || accounts[0]?.id || 'acc_primary');
+      setSheetFile(null);
+      setPreview(null);
+      setRows([]);
+      setUploadedPosters([]);
+      setReplaceExisting(false);
+      setAutoApprove(false);
+      setAutoPublishOnApprove(true);
+      setError(null);
+    }
+    wasOpenRef.current = open;
   }, [open, defaultAccountId, accounts]);
 
   if (!open) return null;
@@ -281,7 +285,10 @@ export function ExcelImportModal({
                 type="file"
                 accept=".xlsx,.csv"
                 className="hidden"
-                onChange={(e) => void handleSheetSelected(e.target.files?.[0])}
+                onChange={(e) => {
+                  void handleSheetSelected(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
 
               <button

@@ -26,7 +26,7 @@ import type { PostItem, SocialPlatform } from './server/types.ts';
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 function escapeHtml(text: string): string {
   return text
@@ -123,6 +123,10 @@ async function startServer() {
 
   app.use('/uploads', express.static(UPLOADS_DIR));
   app.use('/src/assets/images', express.static(GENERATED_IMAGES_DIR));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, time: new Date().toISOString() });
+  });
 
   // Workspace snapshot endpoint (tokens are stripped before response)
   app.get('/api/workspace', (_req, res) => {

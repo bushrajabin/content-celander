@@ -13,9 +13,13 @@ import type {
   WorkspaceData,
 } from './types.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'workspace.json');
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.resolve(process.cwd(), 'uploads');
 export const GENERATED_IMAGES_DIR = path.resolve(process.cwd(), 'src', 'assets', 'images');
 export const MAX_CAMPAIGN_POSTS = 30;
 

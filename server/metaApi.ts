@@ -24,7 +24,8 @@ function getMetaAppSecret(): string {
 }
 
 export function getPublicAppBaseUrl(): string {
-  const configured = process.env.APP_URL?.trim();
+  const configured =
+    process.env.APP_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim();
   if (configured && configured !== 'MY_APP_URL') {
     return configured.replace(/\/+$/, '');
   }

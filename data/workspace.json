@@ -44,10 +44,15 @@
       "imageUrl": "/uploads/xl_poster_7c8db925-f034-431b-b386-0430040882f2.jpg",
       "posterFileName": "row_3_poster.jpg",
       "scheduledAt": "2026-12-06T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "posted",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.555Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager",
+      "postedAt": "2026-12-06T06:27:58.154Z",
+      "facebookPostId": "fb_sbx_mxbgmhuj",
+      "instagramMediaId": "ig_sbx_mxbgmhuj"
     },
     {
       "id": "post_xl_1db10e46",
@@ -61,10 +66,12 @@
       "imageUrl": "/uploads/xl_poster_ac4ef3d1-b1fa-452c-8087-3776fad837af.jpg",
       "posterFileName": "row_4_poster.jpg",
       "scheduledAt": "2026-12-07T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.022Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_86b953de",
@@ -78,10 +85,12 @@
       "imageUrl": "/uploads/xl_poster_01683ddc-6841-41b5-bfe3-f7797f028a15.jpg",
       "posterFileName": "row_5_poster.jpg",
       "scheduledAt": "2026-12-08T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.030Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_6b60e0c1",
@@ -95,10 +104,12 @@
       "imageUrl": "/uploads/xl_poster_5dd4ca40-fe92-4f83-b7d6-1263ed383e02.jpg",
       "posterFileName": "row_6_poster.jpg",
       "scheduledAt": "2026-12-09T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.038Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_aa0b7420",
@@ -112,10 +123,12 @@
       "imageUrl": "/uploads/xl_poster_ab4fc6e4-0ae1-4a2c-899a-fcf20ddeef85.jpg",
       "posterFileName": "row_7_poster.jpg",
       "scheduledAt": "2026-12-10T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.041Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_053c2eef",
@@ -129,10 +142,12 @@
       "imageUrl": "/uploads/xl_poster_ae8fb0a6-2a46-42e3-b21d-45988ce5a896.jpg",
       "posterFileName": "row_8_poster.jpg",
       "scheduledAt": "2026-12-11T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.054Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_7b33b5dc",
@@ -146,10 +161,12 @@
       "imageUrl": "/uploads/xl_poster_b4a2ed90-2da9-4f2d-8c86-f5ca532edd06.jpg",
       "posterFileName": "row_9_poster.jpg",
       "scheduledAt": "2026-12-12T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.061Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_f2331170",
@@ -163,10 +180,12 @@
       "imageUrl": "/uploads/xl_poster_03e0dd07-4cec-45f9-933f-8c993e8a93d0.jpg",
       "posterFileName": "row_10_poster.jpg",
       "scheduledAt": "2026-12-13T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.064Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_15d4434e",
@@ -180,10 +199,12 @@
       "imageUrl": "/uploads/xl_poster_a993eda0-8dca-41b7-a55e-53c42c558d0a.jpg",
       "posterFileName": "row_11_poster.jpg",
       "scheduledAt": "2026-12-14T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.070Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_82d437b0",
@@ -197,10 +218,12 @@
       "imageUrl": "/uploads/xl_poster_a3589885-8eef-40bd-91eb-da26b3918d8f.jpg",
       "posterFileName": "row_12_poster.jpg",
       "scheduledAt": "2026-12-15T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.073Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_cb9ac518",
@@ -214,10 +237,12 @@
       "imageUrl": "/uploads/xl_poster_cd5838e2-19f0-44ed-8ef0-92cd29800e1a.jpg",
       "posterFileName": "row_13_poster.jpg",
       "scheduledAt": "2026-12-16T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.075Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_3855979c",
@@ -231,10 +256,12 @@
       "imageUrl": "/uploads/xl_poster_c647096b-8404-41cc-95c0-e7c6ae7eb2b6.jpg",
       "posterFileName": "row_14_poster.jpg",
       "scheduledAt": "2026-12-17T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.077Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_7189fc8e",
@@ -248,10 +275,12 @@
       "imageUrl": "/uploads/xl_poster_1eb0b189-9b58-432a-9f14-5059dcb07288.jpg",
       "posterFileName": "row_15_poster.jpg",
       "scheduledAt": "2026-12-18T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.082Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_f2e66ad8",
@@ -265,10 +294,12 @@
       "imageUrl": "/uploads/xl_poster_0a633c06-148a-4350-88f9-1671bb3c512e.jpg",
       "posterFileName": "row_16_poster.jpg",
       "scheduledAt": "2026-12-19T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.085Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_73d413d9",
@@ -282,10 +313,12 @@
       "imageUrl": "",
       "posterFileName": "11.16.34 AM.jpg",
       "scheduledAt": "2026-12-20T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.088Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_64690445",
@@ -299,10 +332,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.03 AM.jpg",
       "scheduledAt": "2026-12-21T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.102Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_dca32502",
@@ -316,10 +351,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.37 AM (1).jpg",
       "scheduledAt": "2026-12-22T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.108Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_d9e30d06",
@@ -333,10 +370,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.36 AM.jpg",
       "scheduledAt": "2026-12-23T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.111Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_35603050",
@@ -350,10 +389,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.05 AM.jpg",
       "scheduledAt": "2026-12-24T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.113Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_13b64e3f",
@@ -367,10 +408,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.04 AM (1).jpg",
       "scheduledAt": "2026-12-25T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.116Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_91055f79",
@@ -384,10 +427,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.36 AM (1).jpg",
       "scheduledAt": "2026-12-26T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.118Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_dfcc9e9a",
@@ -401,10 +446,12 @@
       "imageUrl": "",
       "posterFileName": "11.16.34 AM.jpg",
       "scheduledAt": "2026-12-27T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.119Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_dc3317fe",
@@ -418,10 +465,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.04 AM.jpg",
       "scheduledAt": "2026-12-28T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.121Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_a3018395",
@@ -435,10 +484,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.35 AM.jpg",
       "scheduledAt": "2026-12-29T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.123Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_33ab26fb",
@@ -452,10 +503,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.37 AM.jpg",
       "scheduledAt": "2026-12-30T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.125Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_482ca659",
@@ -469,10 +522,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.03 AM.jpg",
       "scheduledAt": "2026-12-31T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.126Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_2a68d779",
@@ -486,10 +541,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.36 AM.jpg",
       "scheduledAt": "2027-01-01T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.131Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_98693f2f",
@@ -503,10 +560,12 @@
       "imageUrl": "",
       "posterFileName": "11.14.05 AM.jpg",
       "scheduledAt": "2027-01-02T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.136Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     },
     {
       "id": "post_xl_7449ea2a",
@@ -520,10 +579,12 @@
       "imageUrl": "",
       "posterFileName": "11.41.37 AM (1).jpg",
       "scheduledAt": "2027-01-03T05:30:00.000Z",
-      "status": "pending_approval",
+      "status": "approved",
       "autoPublishOnApprove": true,
       "createdAt": "2026-12-05T13:16:55.639Z",
-      "updatedAt": "2026-12-05T13:16:55.639Z"
+      "updatedAt": "2026-12-06T06:27:58.139Z",
+      "approvedAt": "2026-12-06T06:27:58.017Z",
+      "approvedBy": "Content Manager"
     }
   ],
   "meta": {
@@ -537,9 +598,25 @@
     "publishMode": "sandbox",
     "simulateFailures": false,
     "defaultPostTime": "11:00",
-    "lastRunAt": "2026-12-05T15:43:29.058Z"
+    "lastRunAt": "2026-12-06T06:27:58.154Z"
   },
   "logs": [
+    {
+      "id": "log_1796538478558_5dwsp",
+      "accountId": "acc_primary",
+      "accountName": "Account 1",
+      "postId": "post_xl_b48f49e7",
+      "postTitle": "Personal Loan (EN)",
+      "dayNumber": 2,
+      "platform": "both",
+      "mode": "sandbox",
+      "trigger": "auto_scheduler",
+      "status": "posted",
+      "facebookPostId": "fb_sbx_mxbgmhuj",
+      "instagramMediaId": "ig_sbx_mxbgmhuj",
+      "message": "Auto-published for Account 1 in Sandbox Mode (both).",
+      "timestamp": "2026-12-06T06:27:58.154Z"
+    },
     {
       "id": "log_1796485409460_lj7we",
       "accountId": "acc_primary",
